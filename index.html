@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberKavach - Defend the Digital Frontier</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&family=Inter:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d0d0d;
+            color: #e5e5e5;
+            overflow-x: hidden;
+        }
+        /* Custom scrollbar for a sleek look */
+        
+         ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+         ::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+        
+         ::-webkit-scrollbar-thumb {
+            background: #4a0000;
+            border-radius: 4px;
+        }
+        
+         ::-webkit-scrollbar-thumb:hover {
+            background: #6a0000;
+        }
+        
+        .font-mono {
+            font-family: 'Roboto Mono', monospace;
+        }
+        /* Hero section specific styles */
+        
+        .hero-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255, 0, 0, 0.1) 0%, rgba(0, 0, 0, 1) 75%);
+            animation: pulse-glow 10s infinite;
+        }
+        
+        @keyframes pulse-glow {
+            0% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+        
+        .scanline-animation {
+            animation: scanline 4s linear infinite;
+        }
+        
+        @keyframes scanline {
+            0% {
+                transform: translateY(0);
+            }
+            100% {
+                transform: translateY(100%);
+            }
+        }
+        /* Custom button animation */
+        
+        .btn-ghost-hunt {
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #ff0000;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-ghost-hunt:hover {
+            box-shadow: 0 0 15px #ff0000, inset 0 0 15px #ff0000;
+            transform: translateY(-2px) scale(1.05);
+        }
+        
+        .btn-ghost-hunt::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(120deg, transparent, rgba(255, 0, 0, 0.3), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.6s ease;
+        }
+        
+        .btn-ghost-hunt:hover::before {
+            transform: translateX(100%);
+        }
+        /* Card hover effect */
+        
+        .card-hover {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: scale(1.03);
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.5);
+        }
+        
+        .active-link {
+            border-bottom: 2px solid #ff0000;
+        }
+        /* Modal background */
+        
+        .modal-bg {
+            background-color: rgba(0, 0, 0, 0.8);
+        }
+        /* Hide all pages initially except Home */
+        
+        .page {
+            display: none;
+        }
+        
+        .page.active {
+            display: block;
+        }
+    </style>
+</head>
+
+<body class="bg-[#0d0d0d]">
+
+    <!-- Firebase Scripts -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"; import { getAuth, signInWithCustomToken, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"; import { getFirestore, collection,
+        addDoc, getDocs, doc, deleteDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"; // You MUST replace the following line with your own Firebase configuration // from the Firebase Console const firebaseConfig
+        = { apiKey: "AIzaSyA5iCOLEcfDn-7_G0uN3O96szbiJbww8x4", authDomain: "ghosthunt-3aed5.firebaseapp.com", projectId: "ghosthunt-3aed5", storageBucket: "ghosthunt-3aed5.firebasestorage.app", messagingSenderId: "980514170423", appId: "1:980514170423:web:1e11ffa9a1756579f381b2",
+        measurementId: "G-47F3S14EXM" }; const appId = 'cyberkavach-club-website'; // The initial auth token is for the Canvas environment only. For your deployment, you must sign in anonymously or with another method. const initialAuthToken = ''; //
+        Initialize Firebase if (Object.keys(firebaseConfig).length > 0 && firebaseConfig.projectId !== "YOUR_PROJECT_ID") { window.app = initializeApp(firebaseConfig); window.auth = getAuth(window.app); window.db = getFirestore(window.app); // Sign in
+        with the provided token or anonymously const signIn = async () => { try { if (initialAuthToken) { await signInWithCustomToken(window.auth, initialAuthToken); } else { // For a public website, signing in anonymously is a good approach for anonymous
+        users. await signInAnonymously(window.auth); } window.userId = window.auth.currentUser?.uid || 'anonymous-user'; console.log("Firebase initialized and authenticated successfully!"); initializePage(); } catch (error) { console.error("Firebase authentication
+        error:", error); document.getElementById('loading-indicator').textContent = "Failed to load data. Please try again."; } }; signIn(); window.dbCollections = { // Note: The appId is now a static string, but it is still used to namespace your data
+        for security rules. team: `artifacts/${appId}/public/data/team`, events: `artifacts/${appId}/public/data/events`, registrations: `artifacts/${appId}/public/data/registrations`, adminUsers: `artifacts/${appId}/users/${window.userId}/admins` };
+        // Expose functions to the global scope for event listeners window.manageTeamMember = async (isEdit = false) => { const name = document.getElementById('admin-team-name').value; const designation = document.getElementById('admin-team-designation').value;
+        const bio = document.getElementById('admin-team-bio').value; const photo = document.getElementById('admin-team-photo').value; const memberId = document.getElementById('admin-team-member-id').value; if (!name || !designation) { showModal("Error",
+        "Name and Designation are required."); return; } try { if (isEdit) { await updateDoc(doc(window.db, window.dbCollections.team, memberId), { name, designation, bio, photo }); } else { await addDoc(collection(window.db, window.dbCollections.team),
+        { name, designation, bio, photo }); } showModal("Success", `Team member ${isEdit ? 'updated' : 'added'} successfully!`); document.getElementById('admin-team-form').reset(); document.getElementById('admin-team-member-id').value = ''; document.getElementById('admin-team-submit-btn').textContent
+        = 'Add Team Member'; } catch (error) { console.error("Error managing team member:", error); showModal("Error", "Failed to save team member data."); } }; window.deleteTeamMember = async (id) => { showConfirmModal("Confirm Deletion", "Are you sure
+        you want to delete this team member?", async () => { try { await deleteDoc(doc(window.db, window.dbCollections.team, id)); showModal("Success", "Team member deleted."); } catch (error) { console.error("Error deleting team member:", error); showModal("Error",
+        "Failed to delete team member."); } }); }; window.editTeamMember = (id, name, designation, bio, photo) => { document.getElementById('admin-team-name').value = name; document.getElementById('admin-team-designation').value = designation; document.getElementById('admin-team-bio').value
+        = bio; document.getElementById('admin-team-photo').value = photo; document.getElementById('admin-team-member-id').value = id; document.getElementById('admin-team-submit-btn').textContent = 'Update Team Member'; showPage('admin-panel'); }; window.manageEvent
+        = async (isEdit = false) => { const title = document.getElementById('admin-event-title').value; const date = document.getElementById('admin-event-date').value; const description = document.getElementById('admin-event-description').value; const
+        imageUrl = document.getElementById('admin-event-image').value; const eventType = document.getElementById('admin-event-type').value; const eventId = document.getElementById('admin-event-id').value; const registrationLink = document.getElementById('admin-event-registration').value;
+        if (!title || !date || !description) { showModal("Error", "Title, Date, and Description are required."); return; } try { const eventData = { title, date, description, imageUrl, eventType, registrationLink }; if (isEdit) { await updateDoc(doc(window.db,
+        window.dbCollections.events, eventId), eventData); } else { await addDoc(collection(window.db, window.dbCollections.events), eventData); } showModal("Success", `Event ${isEdit ? 'updated' : 'added'} successfully!`); document.getElementById('admin-event-form').reset();
+        document.getElementById('admin-event-id').value = ''; document.getElementById('admin-event-submit-btn').textContent = 'Add Event'; } catch (error) { console.error("Error managing event:", error); showModal("Error", "Failed to save event data.");
+        } }; window.deleteEvent = async (id) => { showConfirmModal("Confirm Deletion", "Are you sure you want to delete this event?", async () => { try { await deleteDoc(doc(window.db, window.dbCollections.events, id)); showModal("Success", "Event deleted.");
+        } catch (error) { console.error("Error deleting event:", error); showModal("Error", "Failed to delete event."); } }); }; window.editEvent = (id, title, date, description, imageUrl, eventType, registrationLink) => { document.getElementById('admin-event-title').value
+        = title; document.getElementById('admin-event-date').value = date; document.getElementById('admin-event-description').value = description; document.getElementById('admin-event-image').value = imageUrl; document.getElementById('admin-event-type').value
+        = eventType; document.getElementById('admin-event-id').value = id; document.getElementById('admin-event-registration').value = registrationLink; document.getElementById('admin-event-submit-btn').textContent = 'Update Event'; showPage('admin-panel');
+        }; window.registerTeam = async (event) => { event.preventDefault(); const form = event.target; const teamId = form.getAttribute('data-doc-id'); const teamName = form['team-name'].value; const memberCount = parseInt(form['team-members-count'].value);
+        const teamMembers = []; for (let i = 0; i
+        < memberCount; i++) { teamMembers.push({ name: form[`member-${i}-name`].value, studentId: form[`member-${i}-student-id`].value, studentEmail: form[`member-${i}-student-email`].value, personalEmail: form[`member-${i}-personal-email`].value, phone: form[`member-${i}-phone`].value
+            }); } const uniqueCode=t eamId ? form[ 'unique-code'].value : 'GHC1-' + Math.random().toString(36).substring(2, 8).toUpperCase(); try { if (teamId) { await updateDoc(doc(window.db, window.dbCollections.registrations, teamId), { teamName, teamMembers,
+            uniqueCode, timestamp: new Date() }); showModal( "Update Successful!", `Team "${teamName}" has been updated.`); } else { await addDoc(collection(window.db, window.dbCollections.registrations), { teamName, teamMembers, uniqueCode, timestamp: new
+            Date() }); showModal( "Registration Successful!", `Your team has been registered for Ghost Hunt. Your unique code is: <strong class="text-red-500">${uniqueCode}</strong>. Please save this code for the event.`); } form.reset(); form.removeAttribute('data-doc-id'); document.getElementById('registration-details').innerHTML = ''; document.getElementById('unique-code-container').classList.add('hidden');
+            document.getElementById('register-submit-btn').textContent = 'Submit Registration'; } catch (error) { console.error("Error registering team:", error); showModal("Action Failed", "There was an error submitting your registration. Please try
+            again."); } }; window.editRegistration = (id, teamName, teamMembers, uniqueCode) => { const form = document.getElementById('ghost-hunt-form'); form.setAttribute('data-doc-id', id); form['team-name'].value = teamName; form['team-members-count'].value
+            = teamMembers.length; generateMemberFields(teamMembers.length); teamMembers.forEach((member, i) => { form[`member-${i}-name`].value = member.name; form[`member-${i}-student-id`].value = member.studentId; form[`member-${i}-student-email`].value
+            = member.studentEmail; form[`member-${i}-personal-email`].value = member.personalEmail; form[`member-${i}-phone`].value = member.phone; }); document.getElementById('unique-code-container').classList.remove('hidden'); document.getElementById('unique-code-display').textContent
+            = uniqueCode; document.getElementById('unique-code-input').value = uniqueCode; document.getElementById('register-submit-btn').textContent = 'Update Registration'; showPage('registration'); }; window.deleteRegistration = (id) => { showConfirmModal("Confirm
+            Deletion", "Are you sure you want to delete this team's registration? This cannot be undone.", async () => { try { await deleteDoc(doc(window.db, window.dbCollections.registrations, id)); showModal("Success", "Registration deleted successfully.");
+            } catch (error) { console.error("Error deleting registration:", error); showModal("Error", "Failed to delete registration."); } }); }; window.fetchData = () => { onSnapshot(collection(window.db, window.dbCollections.team), (snapshot) => {
+            const team = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })); renderTeam(team); renderAdminTeam(team); }, (error) => console.error("Error fetching team data:", error)); onSnapshot(collection(window.db, window.dbCollections.events),
+            (snapshot) => { const events = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })); renderEvents(events); renderAdminEvents(events); }, (error) => console.error("Error fetching events data:", error)); onSnapshot(collection(window.db,
+            window.dbCollections.registrations), (snapshot) => { const registrations = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })); renderAdminRegistrations(registrations); }, (error) => console.error("Error fetching registration data:",
+            error)); }; } else { console.error("Firebase config is missing. Data will not be persistent."); document.getElementById('loading-indicator').textContent = "Firebase is not configured. Data will not be saved."; } window.onload = () => { //
+            Initial page load and setup const navLinks = document.querySelectorAll('.nav-link'); navLinks.forEach(link => { link.addEventListener('click', (e) => { e.preventDefault(); navLinks.forEach(item => item.classList.remove('active-link')); e.target.classList.add('active-link');
+            const pageId = e.target.getAttribute('href').substring(1); showPage(pageId); }); }); };
+    </script>
+
+    <!-- Modals -->
+    <div id="modal-container" class="fixed inset-0 z-50 hidden items-center justify-center modal-bg">
+        <div id="modal-content" class="bg-[#1a1a1a] p-8 rounded-lg shadow-2xl max-w-md w-full border border-red-800 animate-in fade-in zoom-in-50 duration-500">
+            <h3 id="modal-title" class="text-xl font-bold text-red-500 font-mono mb-4"></h3>
+            <p id="modal-message" class="text-gray-300"></p>
+            <!-- This button is for simple messages like "Login Successful" -->
+            <button id="modal-close-btn" onclick="hideModal()" class="mt-6 px-6 py-2 bg-red-800 text-white rounded-md hover:bg-red-700 transition-colors font-mono float-right hidden">Close</button>
+            <!-- This div is for confirmation messages -->
+            <div id="modal-buttons" class="mt-6 flex justify-end space-x-4 hidden">
+                <button onclick="hideModal()" class="px-6 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-500 transition-colors font-mono">Cancel</button>
+                <button id="modal-confirm-btn" class="px-6 py-2 bg-red-800 text-white rounded-md hover:bg-red-700 transition-colors font-mono">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main UI -->
+    <div id="loading-indicator" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0d0d0d] text-red-500 font-mono text-lg transition-opacity duration-500">
+        Initializing Systems...
+    </div>
+
+    <!-- Header and Navigation Bar -->
+    <header class="bg-[#111111] bg-opacity-80 backdrop-blur-sm sticky top-0 z-40 shadow-lg border-b border-red-900">
+        <nav class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <a href="#home" class="text-3xl font-bold text-red-500 font-mono">
+                CYBERKAVACH
+            </a>
+            <div class="hidden md:flex space-x-8">
+                <a href="#home" class="nav-link text-gray-300 hover:text-red-500 transition-colors active-link">Home</a>
+                <a href="#team" class="nav-link text-gray-300 hover:text-red-500 transition-colors">Team</a>
+                <a href="#events" class="nav-link text-gray-300 hover:text-red-500 transition-colors">Events</a>
+                <a href="#registration" class="nav-link text-gray-300 hover:text-red-500 transition-colors">Register</a>
+                <a href="#admin-panel" class="nav-link text-gray-300 hover:text-red-500 transition-colors">Admin</a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="min-h-screen">
+        <!-- Home Page -->
+        <div id="home" class="page active">
+            <!-- Hero Section -->
+            <section class="relative h-screen flex items-center justify-center text-center">
+                <div class="hero-bg"></div>
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <div class="relative z-10 p-8">
+                        <h1 class="text-5xl md:text-7xl font-bold text-white font-mono leading-tight animate-in slide-in-from-top-10 duration-1000">
+                            <span class="text-red-500">DEFEND</span> THE DIGITAL FRONTIER
+                        </h1>
+                        <p class="mt-4 text-xl text-gray-300 max-w-2xl mx-auto animate-in fade-in duration-1000 delay-500">
+                            A student-oriented community committed to fostering hands-on peer learning and collaboration to tackle emerging cyber challenges.
+                        </p>
+                        <a href="#registration" class="inline-block mt-8 px-12 py-4 text-lg font-bold text-white uppercase tracking-wider rounded-md btn-ghost-hunt animate-in slide-in-from-bottom-10 duration-1000 delay-700">
+                            Ghost Hunt: Register Now
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- About CyberKavach Section -->
+            <section id="about" class="container mx-auto px-4 py-20">
+                <h2 class="text-4xl md:text-5xl font-bold text-center text-red-500 font-mono mb-12 animate-in fade-in-up duration-700">
+                    // About Our Mission
+                </h2>
+                <div class="max-w-4xl mx-auto text-center text-gray-300 leading-relaxed text-lg animate-in fade-in-up duration-700 delay-200">
+                    <p>
+                        CyberKavach at Charusat College (CSPIT) is a student-oriented community committed to fostering hands-on peer learning, knowledge-sharing, and collaboration to tackle emerging cyber challenges. Through practical experience and industry exposure, the club
+                        equips members with tools and expertise to defend the digital world.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Why Join Us Section -->
+            <section id="why-join" class="container mx-auto px-4 py-20">
+                <h2 class="text-4xl md:text-5xl font-bold text-center text-red-500 font-mono mb-16 animate-in fade-in-up duration-700">
+                    // Join the Ranks
+                </h2>
+                <div class="grid md:grid-cols-3 gap-8">
+                    <div class="bg-[#1a1a1a] p-8 rounded-lg shadow-xl card-hover border border-red-900">
+                        <div class="text-red-500 text-3xl mb-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                            </svg>
+                        </div>
+                        <h3 class="text-2xl font-bold text-center font-mono text-white mb-2">Hands-On Experience</h3>
+                        <p class="text-gray-400 text-center">Dive deep into real-world challenges with practical workshops and simulated attacks.</p>
+                    </div>
+                    <div class="bg-[#1a1a1a] p-8 rounded-lg shadow-xl card-hover border border-red-900">
+                        <div class="text-red-500 text-3xl mb-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                            </svg>
+                        </div>
+                        <h3 class="text-2xl font-bold text-center font-mono text-white mb-2">Industry Exposure</h3>
+                        <p class="text-gray-400 text-center">Learn from guest speakers and professionals who are actively shaping the cybersecurity landscape.</p>
+                    </div>
+                    <div class="bg-[#1a1a1a] p-8 rounded-lg shadow-xl card-hover border border-red-900">
+                        <div class="text-red-500 text-3xl mb-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+                            </svg>
+                        </div>
+                        <h3 class="text-2xl font-bold text-center font-mono text-white mb-2">Knowledge Sharing</h3>
+                        <p class="text-gray-400 text-center">Collaborate with peers to solve complex problems and build a network of future defenders.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Testimonials/Impact Section -->
+            <section id="impact" class="container mx-auto px-4 py-20">
+                <h2 class="text-4xl md:text-5xl font-bold text-center text-red-500 font-mono mb-16 animate-in fade-in-up duration-700">
+                    // Mission Testimonials
+                </h2>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div class="bg-[#1a1a1a] p-8 rounded-lg shadow-xl card-hover border border-red-900">
+                        <p class="text-gray-300 italic mb-4">"Joining CyberKavach was the best decision of my college life. The hands-on sessions are a game-changer!"</p>
+                        <div class="flex items-center">
+                            <img class="h-12 w-12 rounded-full border-2 border-red-500 mr-4" src="https://placehold.co/48x48/4a4a4a/ffffff?text=U1" alt="Student User 1">
+                            <div>
+                                <p class="font-bold text-white">Aditya Sharma</p>
+                                <p class="text-red-500">Member</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-[#1a1a1a] p-8 rounded-lg shadow-xl card-hover border border-red-900">
+                        <p class="text-gray-300 italic mb-4">"The events are so well-organized and truly help us bridge the gap between theory and practice."</p>
+                        <div class="flex items-center">
+                            <img class="h-12 w-12 rounded-full border-2 border-red-500 mr-4" src="https://placehold.co/48x48/4a4a4a/ffffff?text=U2" alt="Student User 2">
+                            <div>
+                                <p class="font-bold text-white">Priya Patel</p>
+                                <p class="text-red-500">Event Organizer</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Team Page -->
+        <div id="team" class="page container mx-auto px-4 py-20">
+            <h2 class="text-4xl md:text-5xl font-bold text-center text-red-500 font-mono mb-16">
+                // The Team Roster
+            </h2>
+            <div id="team-members-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                <!-- Team members will be rendered here -->
+            </div>
+        </div>
+
+        <!-- Events Page -->
+        <div id="events" class="page container mx-auto px-4 py-20">
+            <h2 class="text-4xl md:text-5xl font-bold text-center text-red-500 font-mono mb-12">
+                // Mission Log
+            </h2>
+            <div class="max-w-4xl mx-auto">
+                <h3 class="text-3xl font-bold text-red-500 font-mono mb-8">Upcoming Missions</h3>
+                <div id="upcoming-events-container" class="space-y-8 mb-16">
+                    <!-- Upcoming events will be rendered here -->
+                </div>
+
+                <h3 class="text-3xl font-bold text-red-500 font-mono mb-8">Past Operations</h3>
+                <div id="past-events-container" class="space-y-8">
+                    <!-- Past events will be rendered here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Ghost Hunt Registration Page -->
+        <div id="registration" class="page container mx-auto px-4 py-20">
+            <h2 class="text-4xl md:text-5xl font-bold text-center text-red-500 font-mono mb-16">
+                // Ghost Hunt: Chapter 1 Registration
+            </h2>
+            <div class="max-w-3xl mx-auto p-8 rounded-lg border border-red-800 bg-[#1a1a1a] shadow-xl">
+                <p class="text-gray-400 text-center mb-8">
+                    Ready to hunt down the ghost identity? Register your team for the ultimate OSINT challenge.
+                </p>
+                <form id="ghost-hunt-form" onsubmit="registerTeam(event)">
+                    <div class="space-y-6">
+                        <div>
+                            <label for="team-name" class="block text-sm font-mono text-red-500 mb-2">Team Name</label>
+                            <input type="text" id="team-name" name="team-name" class="w-full px-4 py-3 bg-[#0d0d0d] text-gray-300 rounded-md border border-red-900 focus:outline-none focus:ring-2 focus:ring-red-500" required>
+                        </div>
+                        <div>
+                            <label for="team-members-count" class="block text-sm font-mono text-red-500 mb-2">Number of
+                                Team Members (3-5)</label>
+                            <select id="team-members-count" name="team-members-count" class="w-full px-4 py-3 bg-[#0d0d0d] text-gray-300 rounded-md border border-red-900 focus:outline-none focus:ring-2 focus:ring-red-500" required onchange="renderMemberFields()">
+                                <option value="3">3</option>
+                                <option value="4">4</option>
+                                <option value="5">5</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="unique-code-container" class="mt-8 hidden">
+                        <label for="unique-code-input" class="block text-sm font-mono text-red-500 mb-2">Registration
+                            Code</label>
+                        <p id="unique-code-display" class="w-full px-4 py-3 bg-[#1a1a1a] text-red-400 rounded-md border border-red-900 font-mono">
+                        </p>
+                        <input type="hidden" id="unique-code-input" name="unique-code">
+                    </div>
+
+                    <div id="registration-details" class="mt-8 space-y-8">
+                        <!-- Member fields will be dynamically added here -->
+                    </div>
+
+                    <button type="submit" id="register-submit-btn" class="mt-8 w-full py-4 text-lg font-bold text-white uppercase tracking-wider rounded-md btn-ghost-hunt">
+                        Submit Registration
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Admin Panel Page -->
+        <div id="admin-panel" class="page container mx-auto px-4 py-20">
+            <h2 class="text-4xl md:text-5xl font-bold text-center text-red-500 font-mono mb-16">
+                // Admin Panel
+            </h2>
+            <div id="admin-login-section" class="max-w-md mx-auto p-8 rounded-lg border border-red-800 bg-[#1a1a1a] shadow-xl">
+                <h3 class="text-2xl font-bold text-center text-white mb-6">Admin Login</h3>
+                <form id="admin-login-form" onsubmit="loginAdmin(event)">
+                    <div class="mb-4">
+                        <label for="admin-password" class="block text-sm font-mono text-red-500 mb-2">Password</label>
+                        <input type="password" id="admin-password" class="w-full px-4 py-3 bg-[#0d0d0d] text-gray-300 rounded-md border border-red-900 focus:outline-none focus:ring-2 focus:ring-red-500" required>
+                    </div>
+                    <button type="submit" class="w-full py-3 text-lg font-bold text-white uppercase tracking-wider rounded-md btn-ghost-hunt">
+                        Login
+                    </button>
+                </form>
+            </div>
+
+            <div id="admin-content-section" class="hidden">
+                <!-- Team Management -->
+                <section class="mt-16">
+                    <h3 class="text-3xl font-bold text-red-500 font-mono mb-8">// Manage Team Roster</h3>
+                    <form id="admin-team-form" onsubmit="event.preventDefault(); manageTeamMember(document.getElementById('admin-team-member-id').value !== '');">
+                        <input type="hidden" id="admin-team-member-id">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="admin-team-name" class="block text-sm font-mono text-red-500 mb-2">Name</label>
+                                <input type="text" id="admin-team-name" class="w-full px-4 py-3 bg-[#0d0d0d] text-gray-300 rounded-md border border-red-900 focus:outline-none focus:ring-2 focus:ring-red-500" required>
+                            </div>
+                            <div>
+                                <label for="admin-team-designation" class="block text-sm font-mono text-red-500 mb-2">Designation</label>
+                                <input type="text" id="admin-team-designation" class="w-full px-4 py-3 bg-[#0d0d0d] text-gray-300 rounded-md border border-red-900 focus:outline-none focus:ring-2 focus:ring-red-500" required>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label for="admin-team-bio" class="block text-sm font-mono text-red-500 mb-2">Bio
+                                    (Optional)</label>
+                                <textarea id="admin-team-bio" rows="3" class="w-full px-4 py-3 bg-[#0d0d0d] text-gray-300 rounded-md border border-red-900 focus:outline-none focus:ring-2 focus:ring-red-500"></textarea>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label for="admin-team-photo" class="block text-sm font-mono text-red-500 mb-2">Photo
+                                    URL (Optional)</label>
+                                <input type="text" id="admin-team-photo" class="w-full px-4 py-3 bg-[#0d0d0d] text-gray-300 rounded-md border border-red-900 focus:outline-none focus:ring-2 focus:ring-red-500">
+                            </div>
+                        </div>
+                        <button type="submit" id="admin-team-submit-btn" class="mt-6 px-8 py-3 bg-red-800 text-white font-bold rounded-md hover:bg-red-700 transition-colors">Add
+                            Team Member</button>
+                    </form>
+
+                    <div id="admin-team-list" class="mt-8 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        <!-- Team members will be listed here with edit/delete buttons -->
+                    </div>
+                </section>
+
+                <!-- Event Management -->
+                <section class="mt-16">
+                    <h3 class="text-3xl font-bold text-red-500 font-mono mb-8">// Manage Events</h3>
+                    <form id="admin-event-form" onsubmit="event.preventDefault(); manageEvent(document.getElementById('admin-event-id').value !== '');">
+                        <input type="hidden" id="admin-event-id">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="admin-event-title" class="block text-sm font-mono text-red-500 mb-2">Title</label>
+                                <input type="text" id="admin-event-title" class="w-full px-4 py-3 bg-[#0d0d0d] text-gray-300 rounded-md border border-red-900 focus:outline-none focus:ring-2 focus:ring-red-500" required>
+                            </div>
+                            <div>
+                                <label for="admin-event-date" class="block text-sm font-mono text-red-500 mb-2">Date</label>
+                                <input type="date" id="admin-event-date" class="w-full px-4 py-3 bg-[#0d0d0d] text-gray-300 rounded-md border border-red-900 focus:outline-none focus:ring-2 focus:ring-red-500" required>
+                            </div>
+                            <div>
+                                <label for="admin-event-type" class="block text-sm font-mono text-red-500 mb-2">Type</label>
+                                <select id="admin-event-type" class="w-full px-4 py-3 bg-[#0d0d0d] text-gray-300 rounded-md border border-red-900 focus:outline-none focus:ring-2 focus:ring-red-500">
+                                    <option value="upcoming">Upcoming</option>
+                                    <option value="past">Past</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="admin-event-registration" class="block text-sm font-mono text-red-500 mb-2">Registration Link</label>
+                                <input type="url" id="admin-event-registration" class="w-full px-4 py-3 bg-[#0d0d0d] text-gray-300 rounded-md border border-red-900 focus:outline-none focus:ring-2 focus:ring-red-500">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label for="admin-event-description" class="block text-sm font-mono text-red-500 mb-2">Description</label>
+                                <textarea id="admin-event-description" rows="3" class="w-full px-4 py-3 bg-[#0d0d0d] text-gray-300 rounded-md border border-red-900 focus:outline-none focus:ring-2 focus:ring-red-500" required></textarea>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label for="admin-event-image" class="block text-sm font-mono text-red-500 mb-2">Image
+                                    URL (Optional)</label>
+                                <input type="url" id="admin-event-image" class="w-full px-4 py-3 bg-[#0d0d0d] text-gray-300 rounded-md border border-red-900 focus:outline-none focus:ring-2 focus:ring-red-500">
+                            </div>
+                        </div>
+                        <button type="submit" id="admin-event-submit-btn" class="mt-6 px-8 py-3 bg-red-800 text-white font-bold rounded-md hover:bg-red-700 transition-colors">Add
+                            Event</button>
+                    </form>
+
+                    <div id="admin-events-list" class="mt-8 space-y-4">
+                        <!-- Events will be listed here with edit/delete buttons -->
+                    </div>
+                </section>
+
+                <!-- Registrations View -->
+                <section class="mt-16">
+                    <h3 class="text-3xl font-bold text-red-500 font-mono mb-8">// Ghost Hunt Registrations</h3>
+                    <div id="admin-registrations-list" class="space-y-4">
+                        <!-- Registrations will be listed here -->
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Utility Functions
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            document.getElementById(pageId).classList.add('active');
+            document.querySelector('.nav-link.active-link') ? .classList.remove('active-link');
+            document.querySelector(`a[href="#${pageId}"]`) ? .classList.add('active-link');
+        }
+
+        let modalConfirmCallback = null;
+
+        function showModal(title, message) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').innerHTML = message;
+            // Hide the confirm buttons and show the simple close button
+            document.getElementById('modal-buttons').classList.add('hidden');
+            document.getElementById('modal-close-btn').classList.remove('hidden');
+            document.getElementById('modal-container').classList.remove('hidden');
+            document.getElementById('modal-container').classList.add('flex');
+        }
+
+        function showConfirmModal(title, message, callback) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            // Show the confirm buttons and hide the simple close button
+            document.getElementById('modal-buttons').classList.remove('hidden');
+            document.getElementById('modal-close-btn').classList.add('hidden');
+            document.getElementById('modal-container').classList.remove('hidden');
+            document.getElementById('modal-container').classList.add('flex');
+            modalConfirmCallback = callback;
+        }
+
+        document.getElementById('modal-confirm-btn').onclick = () => {
+            if (modalConfirmCallback) {
+                modalConfirmCallback();
+            }
+            hideModal();
+        };
+
+        function hideModal() {
+            document.getElementById('modal-container').classList.add('hidden');
+            document.getElementById('modal-container').classList.remove('flex');
+            modalConfirmCallback = null;
+        }
+
+        function generateMemberFields(count) {
+            let html = '';
+            for (let i = 0; i < count; i++) {
+                html += `
+                <div class="p-6 rounded-lg border border-red-900 bg-[#0d0d0d]">
+                    <h4 class="text-xl font-bold text-red-500 mb-4 font-mono">Member #${i + 1}</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="member-${i}-name" class="block text-sm font-mono text-red-500 mb-2">Full Name</label>
+                            <input type="text" id="member-${i}-name" name="member-${i}-name" class="w-full px-4 py-3 bg-[#1a1a1a] text-gray-300 rounded-md border border-red-900 focus:outline-none focus:ring-2 focus:ring-red-500" required>
+                        </div>
+                        <div>
+                            <label for="member-${i}-student-id" class="block text-sm font-mono text-red-500 mb-2">Student ID</label>
+                            <input type="text" id="member-${i}-student-id" name="member-${i}-student-id" class="w-full px-4 py-3 bg-[#1a1a1a] text-gray-300 rounded-md border border-red-900 focus:outline-none focus:ring-2 focus:ring-red-500" required>
+                        </div>
+                        <div>
+                            <label for="member-${i}-student-email" class="block text-sm font-mono text-red-500 mb-2">Student Email</label>
+                            <input type="email" id="member-${i}-student-email" name="member-${i}-student-email" class="w-full px-4 py-3 bg-[#1a1a1a] text-gray-300 rounded-md border border-red-900 focus:outline-none focus:ring-2 focus:ring-red-500" required>
+                        </div>
+                        <div>
+                            <label for="member-${i}-personal-email" class="block text-sm font-mono text-red-500 mb-2">Personal Email ID</label>
+                            <input type="email" id="member-${i}-personal-email" name="member-${i}-personal-email" class="w-full px-4 py-3 bg-[#1a1a1a] text-gray-300 rounded-md border border-red-900 focus:outline-none focus:ring-2 focus:ring-red-500" required>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label for="member-${i}-phone" class="block text-sm font-mono text-red-500 mb-2">Phone Number</label>
+                            <input type="tel" id="member-${i}-phone" name="member-${i}-phone" class="w-full px-4 py-3 bg-[#1a1a1a] text-gray-300 rounded-md border border-red-900 focus:outline-none focus:ring-2 focus:ring-red-500" required>
+                        </div>
+                    </div>
+                </div>
+            `;
+            }
+            document.getElementById('registration-details').innerHTML = html;
+        }
+
+        function renderMemberFields() {
+            const count = document.getElementById('team-members-count').value;
+            generateMemberFields(count);
+        }
+
+        function renderTeam(team) {
+            const container = document.getElementById('team-members-container');
+            if (!container) return;
+            container.innerHTML = team.map(member => `
+            <div class="bg-[#1a1a1a] p-6 rounded-lg shadow-lg card-hover border border-red-900">
+                <img class="w-24 h-24 rounded-full mx-auto mb-4 object-cover border-2 border-red-500" src="${member.photo || 'https://placehold.co/96x96/4a4a4a/ffffff?text=U'}" alt="${member.name}">
+                <h4 class="text-xl font-bold text-center text-white font-mono">${member.name}</h4>
+                <p class="text-red-500 text-center text-sm mb-2">${member.designation}</p>
+                <p class="text-gray-400 text-sm text-center">${member.bio || 'No bio provided.'}</p>
+            </div>
+        `).join('');
+        }
+
+        function renderEvents(events) {
+            const upcomingContainer = document.getElementById('upcoming-events-container');
+            const pastContainer = document.getElementById('past-events-container');
+            if (!upcomingContainer || !pastContainer) return;
+
+            upcomingContainer.innerHTML = events.filter(e => e.eventType === 'upcoming').map(event => `
+            <div class="flex flex-col md:flex-row bg-[#1a1a1a] p-6 rounded-lg shadow-lg card-hover border border-red-900">
+                <img class="w-full md:w-48 h-48 object-cover rounded-md mb-4 md:mb-0 md:mr-6 border border-red-900" src="${event.imageUrl || 'https://placehold.co/192x192/4a4a4a/ffffff?text=EVENT'}" alt="${event.title}">
+                <div class="flex-grow">
+                    <h4 class="text-2xl font-bold text-red-500 font-mono">${event.title}</h4>
+                    <p class="text-gray-400 text-sm mb-2">${event.date}</p>
+                    <p class="text-gray-300 leading-relaxed mb-4">${event.description}</p>
+                    ${event.registrationLink ? `<a href="${event.registrationLink}" class="inline-block px-6 py-2 text-white bg-red-800 rounded-md hover:bg-red-700 transition-colors font-mono" target="_blank">Register Now</a>` : ''}
+                </div>
+            </div>
+        `).join('');
+
+            pastContainer.innerHTML = events.filter(e => e.eventType === 'past').map(event => `
+            <div class="flex flex-col md:flex-row bg-[#1a1a1a] p-6 rounded-lg shadow-lg card-hover border border-red-900 opacity-70">
+                <img class="w-full md:w-48 h-48 object-cover rounded-md mb-4 md:mb-0 md:mr-6 border border-red-900" src="${event.imageUrl || 'https://placehold.co/192x192/4a4a4a/ffffff?text=EVENT'}" alt="${event.title}">
+                <div class="flex-grow">
+                    <h4 class="text-2xl font-bold text-gray-500 font-mono">${event.title}</h4>
+                    <p class="text-gray-600 text-sm mb-2">${event.date}</p>
+                    <p class="text-gray-400 leading-relaxed">${event.description}</p>
+                </div>
+            </div>
+        `).join('');
+        }
+
+        function renderAdminTeam(team) {
+            const container = document.getElementById('admin-team-list');
+            if (!container) return;
+            container.innerHTML = team.map(member => `
+            <div class="bg-[#1a1a1a] p-4 rounded-lg flex items-center justify-between">
+                <div>
+                    <h4 class="text-lg font-bold text-white font-mono">${member.name}</h4>
+                    <p class="text-sm text-red-500">${member.designation}</p>
+                </div>
+                <div>
+                    <button onclick="editTeamMember('${member.id}', '${member.name}', '${member.designation}', '${member.bio}', '${member.photo}')" class="px-3 py-1 bg-gray-600 rounded-md text-white hover:bg-gray-500 transition-colors mr-2">Edit</button>
+                    <button onclick="deleteTeamMember('${member.id}')" class="px-3 py-1 bg-red-800 rounded-md text-white hover:bg-red-700 transition-colors">Delete</button>
+                </div>
+            </div>
+        `).join('');
+        }
+
+        function renderAdminEvents(events) {
+            const container = document.getElementById('admin-events-list');
+            if (!container) return;
+            container.innerHTML = events.map(event => `
+            <div class="bg-[#1a1a1a] p-4 rounded-lg">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h4 class="text-lg font-bold text-white font-mono">${event.title}</h4>
+                        <p class="text-sm text-red-500">${event.date} (${event.eventType})</p>
+                    </div>
+                    <div>
+                        <button onclick="editEvent('${event.id}', '${event.title}', '${event.date}', \`${event.description}\`, '${event.imageUrl}', '${event.eventType}', '${event.registrationLink}')" class="px-3 py-1 bg-gray-600 rounded-md text-white hover:bg-gray-500 transition-colors mr-2">Edit</button>
+                        <button onclick="deleteEvent('${event.id}')" class="px-3 py-1 bg-red-800 rounded-md text-white hover:bg-red-700 transition-colors">Delete</button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+        }
+
+        function renderAdminRegistrations(registrations) {
+            const container = document.getElementById('admin-registrations-list');
+            if (!container) return;
+            container.innerHTML = registrations.map(reg => `
+            <div class="bg-[#1a1a1a] p-6 rounded-lg border border-red-900">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h4 class="text-xl font-bold text-red-500 font-mono">Team: ${reg.teamName}</h4>
+                        <p class="text-gray-300 text-sm">Code: <span class="font-bold text-red-400">${reg.uniqueCode}</span></p>
+                    </div>
+                    <div>
+                        <button onclick="editRegistration('${reg.id}', '${reg.teamName}', JSON.parse(\`${JSON.stringify(reg.teamMembers)}\`), '${reg.uniqueCode}')" class="px-3 py-1 bg-gray-600 rounded-md text-white hover:bg-gray-500 transition-colors mr-2">Edit</button>
+                        <button onclick="deleteRegistration('${reg.id}')" class="px-3 py-1 bg-red-800 rounded-md text-white hover:bg-red-700 transition-colors">Delete</button>
+                    </div>
+                </div>
+                <div class="space-y-4">
+                    ${reg.teamMembers.map((member, index) => `
+                        <div class="p-4 rounded-md border border-red-900 bg-[#0d0d0d]">
+                            <p class="font-bold text-white">Member #${index + 1}: ${member.name}</p>
+                            <p class="text-gray-400 text-sm">Student ID: ${member.studentId}</p>
+                            <p class="text-gray-400 text-sm">Emails: ${member.studentEmail}, ${member.personalEmail}</p>
+                            <p class="text-gray-400 text-sm">Phone: ${member.phone}</p>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `).join('');
+        }
+
+
+        function loginAdmin(event) {
+            event.preventDefault();
+            const password = document.getElementById('admin-password').value;
+            const correctPassword = "admin"; // This is a placeholder for a real admin password.
+
+            if (password === correctPassword) {
+                document.getElementById('admin-login-section').classList.add('hidden');
+                document.getElementById('admin-content-section').classList.remove('hidden');
+                showModal("Login Successful", "Welcome, Admin. You now have access to the control panel.");
+            } else {
+                showModal("Login Failed", "Incorrect password. Please try again.");
+            }
+        }
+
+        function initializePage() {
+            document.getElementById('loading-indicator').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('loading-indicator').classList.add('hidden');
+            }, 500);
+
+            // Fetch data after Firebase is initialized
+            if (window.db) {
+                window.fetchData();
+            } else {
+                renderTeam([{
+                    name: 'Placeholder Team Member',
+                    designation: 'Club Member',
+                    bio: 'This is a placeholder member.',
+                    photo: ''
+                }]);
+                renderEvents([{
+                        id: 1,
+                        title: 'Ghost Hunt: Chapter 1',
+                        date: 'Sept 17, 2025',
+                        description: 'The ultimate OSINT challenge.',
+                        imageUrl: 'https://placehold.co/192x192/000000/ff0000?text=GHOST+HUNT',
+                        eventType: 'upcoming',
+                        registrationLink: '#registration'
+                    },
+                    {
+                        id: 2,
+                        title: 'Web App Security 101',
+                        date: 'Aug 10, 2025',
+                        description: 'A foundational workshop on securing web applications.',
+                        imageUrl: '',
+                        eventType: 'past'
+                    }
+                ]);
+            }
+
+            // Initial rendering of registration fields
+            renderMemberFields();
+        }
+
+        // Call initializePage() only after all scripts are loaded. The Firebase script takes care of it.
+    </script>
+
+</body>
+
+</html>
