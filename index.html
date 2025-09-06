@@ -137,52 +137,273 @@
 
     <!-- Firebase Scripts -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"; import { getAuth, signInWithCustomToken, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"; import { getFirestore, collection,
-        addDoc, getDocs, doc, deleteDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"; // You MUST replace the following line with your own Firebase configuration // from the Firebase Console const firebaseConfig
-        = { apiKey: "AIzaSyA5iCOLEcfDn-7_G0uN3O96szbiJbww8x4", authDomain: "ghosthunt-3aed5.firebaseapp.com", projectId: "ghosthunt-3aed5", storageBucket: "ghosthunt-3aed5.firebasestorage.app", messagingSenderId: "980514170423", appId: "1:980514170423:web:1e11ffa9a1756579f381b2",
-        measurementId: "G-47F3S14EXM" }; const appId = 'cyberkavach-club-website'; // The initial auth token is for the Canvas environment only. For your deployment, you must sign in anonymously or with another method. const initialAuthToken = ''; //
-        Initialize Firebase if (Object.keys(firebaseConfig).length > 0 && firebaseConfig.projectId !== "YOUR_PROJECT_ID") { window.app = initializeApp(firebaseConfig); window.auth = getAuth(window.app); window.db = getFirestore(window.app); // Sign in
-        with the provided token or anonymously const signIn = async () => { try { if (initialAuthToken) { await signInWithCustomToken(window.auth, initialAuthToken); } else { // For a public website, signing in anonymously is a good approach for anonymous
-        users. await signInAnonymously(window.auth); } window.userId = window.auth.currentUser?.uid || 'anonymous-user'; console.log("Firebase initialized and authenticated successfully!"); initializePage(); } catch (error) { console.error("Firebase authentication
-        error:", error); document.getElementById('loading-indicator').textContent = "Failed to load data. Please try again."; } }; signIn(); window.dbCollections = { // Note: The appId is now a static string, but it is still used to namespace your data
-        for security rules. team: `artifacts/${appId}/public/data/team`, events: `artifacts/${appId}/public/data/events`, registrations: `artifacts/${appId}/public/data/registrations`, adminUsers: `artifacts/${appId}/users/${window.userId}/admins` };
-        // Expose functions to the global scope for event listeners window.manageTeamMember = async (isEdit = false) => { const name = document.getElementById('admin-team-name').value; const designation = document.getElementById('admin-team-designation').value;
-        const bio = document.getElementById('admin-team-bio').value; const photo = document.getElementById('admin-team-photo').value; const memberId = document.getElementById('admin-team-member-id').value; if (!name || !designation) { showModal("Error",
-        "Name and Designation are required."); return; } try { if (isEdit) { await updateDoc(doc(window.db, window.dbCollections.team, memberId), { name, designation, bio, photo }); } else { await addDoc(collection(window.db, window.dbCollections.team),
-        { name, designation, bio, photo }); } showModal("Success", `Team member ${isEdit ? 'updated' : 'added'} successfully!`); document.getElementById('admin-team-form').reset(); document.getElementById('admin-team-member-id').value = ''; document.getElementById('admin-team-submit-btn').textContent
-        = 'Add Team Member'; } catch (error) { console.error("Error managing team member:", error); showModal("Error", "Failed to save team member data."); } }; window.deleteTeamMember = async (id) => { showConfirmModal("Confirm Deletion", "Are you sure
-        you want to delete this team member?", async () => { try { await deleteDoc(doc(window.db, window.dbCollections.team, id)); showModal("Success", "Team member deleted."); } catch (error) { console.error("Error deleting team member:", error); showModal("Error",
-        "Failed to delete team member."); } }); }; window.editTeamMember = (id, name, designation, bio, photo) => { document.getElementById('admin-team-name').value = name; document.getElementById('admin-team-designation').value = designation; document.getElementById('admin-team-bio').value
-        = bio; document.getElementById('admin-team-photo').value = photo; document.getElementById('admin-team-member-id').value = id; document.getElementById('admin-team-submit-btn').textContent = 'Update Team Member'; showPage('admin-panel'); }; window.manageEvent
-        = async (isEdit = false) => { const title = document.getElementById('admin-event-title').value; const date = document.getElementById('admin-event-date').value; const description = document.getElementById('admin-event-description').value; const
-        imageUrl = document.getElementById('admin-event-image').value; const eventType = document.getElementById('admin-event-type').value; const eventId = document.getElementById('admin-event-id').value; const registrationLink = document.getElementById('admin-event-registration').value;
-        if (!title || !date || !description) { showModal("Error", "Title, Date, and Description are required."); return; } try { const eventData = { title, date, description, imageUrl, eventType, registrationLink }; if (isEdit) { await updateDoc(doc(window.db,
-        window.dbCollections.events, eventId), eventData); } else { await addDoc(collection(window.db, window.dbCollections.events), eventData); } showModal("Success", `Event ${isEdit ? 'updated' : 'added'} successfully!`); document.getElementById('admin-event-form').reset();
-        document.getElementById('admin-event-id').value = ''; document.getElementById('admin-event-submit-btn').textContent = 'Add Event'; } catch (error) { console.error("Error managing event:", error); showModal("Error", "Failed to save event data.");
-        } }; window.deleteEvent = async (id) => { showConfirmModal("Confirm Deletion", "Are you sure you want to delete this event?", async () => { try { await deleteDoc(doc(window.db, window.dbCollections.events, id)); showModal("Success", "Event deleted.");
-        } catch (error) { console.error("Error deleting event:", error); showModal("Error", "Failed to delete event."); } }); }; window.editEvent = (id, title, date, description, imageUrl, eventType, registrationLink) => { document.getElementById('admin-event-title').value
-        = title; document.getElementById('admin-event-date').value = date; document.getElementById('admin-event-description').value = description; document.getElementById('admin-event-image').value = imageUrl; document.getElementById('admin-event-type').value
-        = eventType; document.getElementById('admin-event-id').value = id; document.getElementById('admin-event-registration').value = registrationLink; document.getElementById('admin-event-submit-btn').textContent = 'Update Event'; showPage('admin-panel');
-        }; window.registerTeam = async (event) => { event.preventDefault(); const form = event.target; const teamId = form.getAttribute('data-doc-id'); const teamName = form['team-name'].value; const memberCount = parseInt(form['team-members-count'].value);
-        const teamMembers = []; for (let i = 0; i
-        < memberCount; i++) { teamMembers.push({ name: form[`member-${i}-name`].value, studentId: form[`member-${i}-student-id`].value, studentEmail: form[`member-${i}-student-email`].value, personalEmail: form[`member-${i}-personal-email`].value, phone: form[`member-${i}-phone`].value
-            }); } const uniqueCode=t eamId ? form[ 'unique-code'].value : 'GHC1-' + Math.random().toString(36).substring(2, 8).toUpperCase(); try { if (teamId) { await updateDoc(doc(window.db, window.dbCollections.registrations, teamId), { teamName, teamMembers,
-            uniqueCode, timestamp: new Date() }); showModal( "Update Successful!", `Team "${teamName}" has been updated.`); } else { await addDoc(collection(window.db, window.dbCollections.registrations), { teamName, teamMembers, uniqueCode, timestamp: new
-            Date() }); showModal( "Registration Successful!", `Your team has been registered for Ghost Hunt. Your unique code is: <strong class="text-red-500">${uniqueCode}</strong>. Please save this code for the event.`); } form.reset(); form.removeAttribute('data-doc-id'); document.getElementById('registration-details').innerHTML = ''; document.getElementById('unique-code-container').classList.add('hidden');
-            document.getElementById('register-submit-btn').textContent = 'Submit Registration'; } catch (error) { console.error("Error registering team:", error); showModal("Action Failed", "There was an error submitting your registration. Please try
-            again."); } }; window.editRegistration = (id, teamName, teamMembers, uniqueCode) => { const form = document.getElementById('ghost-hunt-form'); form.setAttribute('data-doc-id', id); form['team-name'].value = teamName; form['team-members-count'].value
-            = teamMembers.length; generateMemberFields(teamMembers.length); teamMembers.forEach((member, i) => { form[`member-${i}-name`].value = member.name; form[`member-${i}-student-id`].value = member.studentId; form[`member-${i}-student-email`].value
-            = member.studentEmail; form[`member-${i}-personal-email`].value = member.personalEmail; form[`member-${i}-phone`].value = member.phone; }); document.getElementById('unique-code-container').classList.remove('hidden'); document.getElementById('unique-code-display').textContent
-            = uniqueCode; document.getElementById('unique-code-input').value = uniqueCode; document.getElementById('register-submit-btn').textContent = 'Update Registration'; showPage('registration'); }; window.deleteRegistration = (id) => { showConfirmModal("Confirm
-            Deletion", "Are you sure you want to delete this team's registration? This cannot be undone.", async () => { try { await deleteDoc(doc(window.db, window.dbCollections.registrations, id)); showModal("Success", "Registration deleted successfully.");
-            } catch (error) { console.error("Error deleting registration:", error); showModal("Error", "Failed to delete registration."); } }); }; window.fetchData = () => { onSnapshot(collection(window.db, window.dbCollections.team), (snapshot) => {
-            const team = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })); renderTeam(team); renderAdminTeam(team); }, (error) => console.error("Error fetching team data:", error)); onSnapshot(collection(window.db, window.dbCollections.events),
-            (snapshot) => { const events = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })); renderEvents(events); renderAdminEvents(events); }, (error) => console.error("Error fetching events data:", error)); onSnapshot(collection(window.db,
-            window.dbCollections.registrations), (snapshot) => { const registrations = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })); renderAdminRegistrations(registrations); }, (error) => console.error("Error fetching registration data:",
-            error)); }; } else { console.error("Firebase config is missing. Data will not be persistent."); document.getElementById('loading-indicator').textContent = "Firebase is not configured. Data will not be saved."; } window.onload = () => { //
-            Initial page load and setup const navLinks = document.querySelectorAll('.nav-link'); navLinks.forEach(link => { link.addEventListener('click', (e) => { e.preventDefault(); navLinks.forEach(item => item.classList.remove('active-link')); e.target.classList.add('active-link');
-            const pageId = e.target.getAttribute('href').substring(1); showPage(pageId); }); }); };
-    </script>
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithCustomToken, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, getDocs, doc, deleteDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // You MUST replace the following line with your own Firebase configuration
+        // from the Firebase Console
+        const firebaseConfig = {
+            apiKey: "AIzaSyA5iCOLEcfDn-7_G0uN3O96szbiJbww8x4",
+            authDomain: "ghosthunt-3aed5.firebaseapp.com",
+            projectId: "ghosthunt-3aed5",
+            storageBucket: "ghosthunt-3aed5.firebasestorage.app",
+            messagingSenderId: "980514170423",
+            appId: "1:980514170423:web:1e11ffa9a1756579f381b2",
+            measurementId: "G-47F3S14EXM"
+        };
+
+        const appId = 'cyberkavach-club-website';
+
+        // The initial auth token is for the Canvas environment only. For your deployment, you must sign in anonymously or with another method.
+        const initialAuthToken = '';
+
+        // Initialize Firebase
+        if (Object.keys(firebaseConfig).length > 0 && firebaseConfig.projectId !== "YOUR_PROJECT_ID") {
+            window.app = initializeApp(firebaseConfig);
+            window.auth = getAuth(window.app);
+            window.db = getFirestore(window.app);
+
+            // Sign in with the provided token or anonymously
+            const signIn = async () => {
+                try {
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(window.auth, initialAuthToken);
+                    } else {
+                        // For a public website, signing in anonymously is a good approach for anonymous users.
+                        await signInAnonymously(window.auth);
+                    }
+                    window.userId = window.auth.currentUser?.uid || 'anonymous-user';
+                    console.log("Firebase initialized and authenticated successfully!");
+                    initializePage();
+                } catch (error) {
+                    console.error("Firebase authentication error:", error);
+                    document.getElementById('loading-indicator').textContent = "Failed to load data. Please try again.";
+                }
+            };
+
+            signIn();
+
+            window.dbCollections = {
+                // Note: The appId is now a static string, but it is still used to namespace your data for security rules.
+                team: `artifacts/${appId}/public/data/team`,
+                events: `artifacts/${appId}/public/data/events`,
+                registrations: `artifacts/${appId}/public/data/registrations`,
+                adminUsers: `artifacts/${appId}/users/${window.userId}/admins`
+            };
+
+            // Expose functions to the global scope for event listeners
+            window.manageTeamMember = async (isEdit = false) => {
+                const name = document.getElementById('admin-team-name').value;
+                const designation = document.getElementById('admin-team-designation').value;
+                const bio = document.getElementById('admin-team-bio').value;
+                const photo = document.getElementById('admin-team-photo').value;
+                const memberId = document.getElementById('admin-team-member-id').value;
+
+                if (!name || !designation) {
+                    showModal("Error", "Name and Designation are required.");
+                    return;
+                }
+
+                try {
+                    if (isEdit) {
+                        await updateDoc(doc(window.db, window.dbCollections.team, memberId), { name, designation, bio, photo });
+                    } else {
+                        await addDoc(collection(window.db, window.dbCollections.team), { name, designation, bio, photo });
+                    }
+                    showModal("Success", `Team member ${isEdit ? 'updated' : 'added'} successfully!`);
+                    document.getElementById('admin-team-form').reset();
+                    document.getElementById('admin-team-member-id').value = '';
+                    document.getElementById('admin-team-submit-btn').textContent = 'Add Team Member';
+                } catch (error) {
+                    console.error("Error managing team member:", error);
+                    showModal("Error", "Failed to save team member data.");
+                }
+            };
+
+            window.deleteTeamMember = async (id) => {
+                showConfirmModal("Confirm Deletion", "Are you sure you want to delete this team member?", async () => {
+                    try {
+                        await deleteDoc(doc(window.db, window.dbCollections.team, id));
+                        showModal("Success", "Team member deleted.");
+                    } catch (error) {
+                        console.error("Error deleting team member:", error);
+                        showModal("Error", "Failed to delete team member.");
+                    }
+                });
+            };
+
+            window.editTeamMember = (id, name, designation, bio, photo) => {
+                document.getElementById('admin-team-name').value = name;
+                document.getElementById('admin-team-designation').value = designation;
+                document.getElementById('admin-team-bio').value = bio;
+                document.getElementById('admin-team-photo').value = photo;
+                document.getElementById('admin-team-member-id').value = id;
+                document.getElementById('admin-team-submit-btn').textContent = 'Update Team Member';
+                showPage('admin-panel');
+            };
+
+            window.manageEvent = async (isEdit = false) => {
+                const title = document.getElementById('admin-event-title').value;
+                const date = document.getElementById('admin-event-date').value;
+                const description = document.getElementById('admin-event-description').value;
+                const imageUrl = document.getElementById('admin-event-image').value;
+                const eventType = document.getElementById('admin-event-type').value;
+                const eventId = document.getElementById('admin-event-id').value;
+                const registrationLink = document.getElementById('admin-event-registration').value;
+
+                if (!title || !date || !description) {
+                    showModal("Error", "Title, Date, and Description are required.");
+                    return;
+                }
+
+                try {
+                    const eventData = { title, date, description, imageUrl, eventType, registrationLink };
+                    if (isEdit) {
+                        await updateDoc(doc(window.db, window.dbCollections.events, eventId), eventData);
+                    } else {
+                        await addDoc(collection(window.db, window.dbCollections.events), eventData);
+                    }
+                    showModal("Success", `Event ${isEdit ? 'updated' : 'added'} successfully!`);
+                    document.getElementById('admin-event-form').reset();
+                    document.getElementById('admin-event-id').value = '';
+                    document.getElementById('admin-event-submit-btn').textContent = 'Add Event';
+                } catch (error) {
+                    console.error("Error managing event:", error);
+                    showModal("Error", "Failed to save event data.");
+                }
+            };
+
+            window.deleteEvent = async (id) => {
+                showConfirmModal("Confirm Deletion", "Are you sure you want to delete this event?", async () => {
+                    try {
+                        await deleteDoc(doc(window.db, window.dbCollections.events, id));
+                        showModal("Success", "Event deleted.");
+                    } catch (error) {
+                        console.error("Error deleting event:", error);
+                        showModal("Error", "Failed to delete event.");
+                    }
+                });
+            };
+
+            window.editEvent = (id, title, date, description, imageUrl, eventType, registrationLink) => {
+                document.getElementById('admin-event-title').value = title;
+                document.getElementById('admin-event-date').value = date;
+                document.getElementById('admin-event-description').value = description;
+                document.getElementById('admin-event-image').value = imageUrl;
+                document.getElementById('admin-event-type').value = eventType;
+                document.getElementById('admin-event-id').value = id;
+                document.getElementById('admin-event-registration').value = registrationLink;
+                document.getElementById('admin-event-submit-btn').textContent = 'Update Event';
+                showPage('admin-panel');
+            };
+
+            window.registerTeam = async (event) => {
+                event.preventDefault();
+                const form = event.target;
+                const teamId = form.getAttribute('data-doc-id');
+                const teamName = form['team-name'].value;
+                const memberCount = parseInt(form['team-members-count'].value);
+                const teamMembers = [];
+                for (let i = 0; i < memberCount; i++) {
+                    teamMembers.push({
+                        name: form[`member-${i}-name`].value,
+                        studentId: form[`member-${i}-student-id`].value,
+                        studentEmail: form[`member-${i}-student-email`].value,
+                        personalEmail: form[`member-${i}-personal-email`].value,
+                        phone: form[`member-${i}-phone`].value
+                    });
+                }
+                const uniqueCode = teamId ? form['unique-code'].value : 'GHC1-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+
+                try {
+                    if (teamId) {
+                        await updateDoc(doc(window.db, window.dbCollections.registrations, teamId), { teamName, teamMembers, uniqueCode, timestamp: new Date() });
+                        showModal("Update Successful!", `Team "${teamName}" has been updated.`);
+                    } else {
+                        await addDoc(collection(window.db, window.dbCollections.registrations), { teamName, teamMembers, uniqueCode, timestamp: new Date() });
+                        showModal("Registration Successful!", `Your team has been registered for Ghost Hunt. Your unique code is: <strong class="text-red-500">${uniqueCode}</strong>. Please save this code for the event.`);
+                    }
+                    form.reset();
+                    form.removeAttribute('data-doc-id');
+                    document.getElementById('registration-details').innerHTML = '';
+                    document.getElementById('unique-code-container').classList.add('hidden');
+                    document.getElementById('register-submit-btn').textContent = 'Submit Registration';
+                } catch (error) {
+                    console.error("Error registering team:", error);
+                    showModal("Action Failed", "There was an error submitting your registration. Please try again.");
+                }
+            };
+
+            window.editRegistration = (id, teamName, teamMembers, uniqueCode) => {
+                const form = document.getElementById('ghost-hunt-form');
+                form.setAttribute('data-doc-id', id);
+                form['team-name'].value = teamName;
+                form['team-members-count'].value = teamMembers.length;
+                generateMemberFields(teamMembers.length);
+                teamMembers.forEach((member, i) => {
+                    form[`member-${i}-name`].value = member.name;
+                    form[`member-${i}-student-id`].value = member.studentId;
+                    form[`member-${i}-student-email`].value = member.studentEmail;
+                    form[`member-${i}-personal-email`].value = member.personalEmail;
+                    form[`member-${i}-phone`].value = member.phone;
+                });
+                document.getElementById('unique-code-container').classList.remove('hidden');
+                document.getElementById('unique-code-display').textContent = uniqueCode;
+                document.getElementById('unique-code-input').value = uniqueCode;
+                document.getElementById('register-submit-btn').textContent = 'Update Registration';
+                showPage('registration');
+            };
+
+            window.deleteRegistration = (id) => {
+                showConfirmModal("Confirm Deletion", "Are you sure you want to delete this team's registration? This cannot be undone.", async () => {
+                    try {
+                        await deleteDoc(doc(window.db, window.dbCollections.registrations, id));
+                        showModal("Success", "Registration deleted successfully.");
+                    } catch (error) {
+                        console.error("Error deleting registration:", error);
+                        showModal("Error", "Failed to delete registration.");
+                    }
+                });
+            };
+
+            window.fetchData = () => {
+                onSnapshot(collection(window.db, window.dbCollections.team), (snapshot) => {
+                    const team = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    renderTeam(team);
+                    renderAdminTeam(team);
+                }, (error) => console.error("Error fetching team data:", error));
+
+                onSnapshot(collection(window.db, window.dbCollections.events), (snapshot) => {
+                    const events = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    renderEvents(events);
+                    renderAdminEvents(events);
+                }, (error) => console.error("Error fetching events data:", error));
+
+                onSnapshot(collection(window.db, window.dbCollections.registrations), (snapshot) => {
+                    const registrations = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    renderAdminRegistrations(registrations);
+                }, (error) => console.error("Error fetching registration data:", error));
+            };
+        } else {
+            console.error("Firebase config is missing. Data will not be persistent.");
+            document.getElementById('loading-indicator').textContent = "Firebase is not configured. Data will not be saved.";
+        }
+
+        window.onload = () => {
+            // Initial page load and setup
+            const navLinks = document.querySelectorAll('.nav-link');
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    navLinks.forEach(item => item.classList.remove('active-link'));
+                    e.target.classList.add('active-link');
+                    const pageId = e.target.getAttribute('href').substring(1);
+                    showPage(pageId);
+                });
+            });
+        };
+</script>
 
     <!-- Modals -->
     <div id="modal-container" class="fixed inset-0 z-50 hidden items-center justify-center modal-bg">
